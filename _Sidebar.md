@@ -2,7 +2,7 @@
 * [[Home|Home]]
   * [[Getting started|GettingStarted]]
   * [[Features|Features]]
-  * [[Snippet processing|Snippet processing]]
+  * [[Snippet processing|SnippetProcessing]]
   * [[Performance tests|PerformanceTests]]
   * [[Production usage|ProductionUsage]]
   * [[Dependencies|Dependencies]]
