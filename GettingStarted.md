@@ -29,6 +29,7 @@ A module that contains the **host** [verticle](http://vertx.io/docs/apidocs/io/v
 
 #### knotx-template-engine
 A module that contains the **template-engine** [verticle](http://vertx.io/docs/apidocs/io/vertx/core/Verticle.html) implementation. Templating Engine is responsible for processing template snippets, calling external services for dynamic data and producing final markup with injected data.
+See [Templating Engine|TemplatingEngine]] to learn more.
 
 ### Example
 The *example* module contains the Knot.x application, example template repositories and mock services. Internally, it starts five verticles (Knot.x Repository, Knot.x Template Engine, Knot.x Server, Services Mocks and Mocked Remote repository). This module is a perfect fit for those getting started with Knot.x. 
@@ -167,6 +168,10 @@ This kind of repository connects with an external server to fetch templates. To 
     "config": {
       "service.name": "template-engine",
       "template.debug": true,
+      "client.options": {
+        "maxPoolSize" : 1000,
+        "keepAlive": false
+      },
       "services": [
         {
           "path": "/service/mock/.*",
@@ -186,6 +191,7 @@ This kind of repository connects with an external server to fetch templates. To 
 This section configures the Knot.x Template Engine Verticle listening for requests on Vert.x event bus. The config node consists of:
 - **service.name** - name/address of the event bus to which the Repository Verticle subscribes,
 - **template.debug** - boolean flag to enable/disable rendering HTML comment entities around dynamic snippets,
+- **client.options** - contains json representation of [HttpClientOptions](http://vertx.io/docs/apidocs/io/vertx/core/http/HttpClientOptions.html) configuration for [HttpClient](http://vertx.io/docs/apidocs/io/vertx/core/http/HttpClient.html), 
 - **services** - an array of definitions of all service endpoints used by dynamic snippets.
 
 There are two groups of services defined. Each one will be handled by a different server, i.e. all service requests which match the regular expression:
