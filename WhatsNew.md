@@ -1,5 +1,5 @@
-# What's new in 0.4.1
+# What's new
 
-* Response from services - handling json object and json array.
-* Updated FilesystemRepository implementation.
-* Updated MockService - now it can read mocked responses from any place on a disk.
+* Fully [Event-Bus driven architecture](https://github.com/Cognifide/knotx/issues/63).
+* Knot.x is now modular (see [[Knot|Knot]]).
+* Multiple fixes and examples.
