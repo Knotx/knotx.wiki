@@ -1,1 +1,1 @@
-See more details at [knotx.io](www.knotx.io)
+See more details at [knotx.io](http://www.knotx.io)
