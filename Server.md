@@ -17,7 +17,7 @@ requested path with the regexp from config, and sends **Not Found** response if 
 - Builds [[KnotContext|Knot]] communication model (that consists of original request, response from
 repository & split HTML fragments)
 - Calls **[[Knots|Knot]]** according to the [routing](#routing) configuration, with the **KnotContext**
-- Once the last Knot returns processed **KnotContext**, server creates HTTP Response based on data from the KnotContext
+- Once the last Knot returns processed **KnotContext**, server calls **assembler** to create HTTP Response based on data from the KnotContext
 - Filters the response headers according to the `allowed.response.headers` configuration and returns to the browser.
 
 The diagram below depicts flow of data coordinated by the **Server** based on the hypothetical
@@ -46,6 +46,7 @@ Server is deployed using Vert.x service factory as a separate [verticle](http://
 The HTTP Server configuration consists two parts:
 - Knot.x application specific configurations
 - Vert.x HTTP Server configurations
+- Vert.x Event Bus delivery options
 
 ### Knot.x application specific configurations
 
@@ -56,9 +57,14 @@ Default configuration shipped with the verticle as `io.knotx.KnotxServer.json` f
   "options": {
     "config": {
       "serverOptions": {
-         "port": 8092
+        "port": 8092,
+        "keyStoreOptions": {}
       },
       "displayExceptionDetails": true,
+      "customResponseHeader": {
+        "name": "X-Server",
+        "value": "Knot.x"
+      },
       "allowedResponseHeaders": [
         "Access-Control-Allow-Origin",
         "Allow",
@@ -73,6 +79,7 @@ Default configuration shipped with the verticle as `io.knotx.KnotxServer.json` f
         "Content-Length",
         "Content-Security-Policy",
         "Date",
+        "Edge-Control",
         "ETag",
         "Expires",
         "Last-Modified",
@@ -82,13 +89,15 @@ Default configuration shipped with the verticle as `io.knotx.KnotxServer.json` f
         "Server",
         "Set-Cookie",
         "Status",
+        "Surrogate-Control",
         "Vary",
         "Via",
         "X-Frame-Options",
         "X-XSS-Protection",
         "X-Content-Type-Options",
         "X-UA-Compatible",
-        "X-Request-ID"
+        "X-Request-ID",
+        "X-Server"
       ],
       "defaultFlow": {
         "repositories": [
@@ -129,6 +138,7 @@ In short, by default, server does:
 - Listens on port 8092
 - Displays exception details on error pages (for development purposes)
 - Returns certain headers in Http Response to the client (as shown above)
+- Always sets custom header in response **X-Server:Knot.x**
 - Uses the [[default Knot.X routing mechanism|KnotRouting]]
 - Communicates with two types of repositories: HTTP and Filesystem
 - Uses core [[Splitter|Splitter]]
@@ -139,12 +149,21 @@ Detailed description of each configuration option that's available is described 
 ## Server options
 Main server options available.
 
-| Name                        | Type                                | Mandatory | Description  |
-|-------:                     |:-------:                            |:-------:  |-------|
+| Name                        | Type                                | Mandatory      | Description  |
+|-------:                     |:-------:                            |:-------:       |-------|
+| `fileUploadDirectory`       | `String`                            |                | Uploads directory on server for file uploads - used during POST, PUT request methods. **file-uploads** if not set.|
 | `displayExceptionDetails`   | `Boolean`                           |                | (Debuging only) Displays exception stacktrace on error page. **False** if not set.|
+| `customResponseHeader`      | `KnotxServerCustomHeader`           |                | Sets the custom header in each response from Knot.x to the client. Default value is **X-Server:Knot.x** |
 | `allowedResponseHeaders`    | `Array of String`                   |                | Array of HTTP headers that are allowed to be send in response. **No** response headers are allowed if not set. |
 | `defaultFlow`               | `KnotxFlowConfiguration`            | &#10004;       | Configuration of [[default Knot.X routing|KnotRouting]] |
 | `customFlow`                | `KnotxFlowConfiguration`            |                | Configuration of [[Gateway Mode|GatewayMode]] |
+
+### KnotxServerCustomHeader options
+ Name  | Type  | Mandatory | Description  |
+|-------:|:-------:|:-------:  |-------|
+| `name`      | `String`  | &#10004;       | Name of the response header. |
+| `value`   | `String`  | &#10004;       | Value of the response header. |
+
 
 ### KnotxFlowConfiguration options
 
@@ -233,3 +252,30 @@ Other option is to provide those parameters through JVM properties:
 - `-Dio.knotx.KnotxServer.options.config.serverOptions.keyStoreOptions.path=/path/to/keystore.jks` 
 - `-Dio.knotx.KnotxServer.options.config.serverOptions.keyStoreOptions.password=keyPass`
 - `-Dio.knotx.KnotxServer.options.config.serverOptions.ssl=true`
+
+### Vert.x Event Bus delivery options
+
+While HTTP request processing, Server calls other modules like Repository Connectors, Knots using 
+[Vert.x Event Bus](http://vertx.io/docs/apidocs/io/vertx/core/eventbus/EventBus.html). 
+The `config` field can contain [Vert.x Delivery Options](http://vertx.io/docs/apidocs/io/vertx/core/eventbus/DeliveryOptions.html)
+related to the event bus. It can be used to control the low level aspects of the event bus communication like timeouts, 
+headers, message codec names.
+
+For example, add `deliveryOptions` section in the KnotxServer configuration to define the 
+timeout for all eventbus responses (Repositories, Splitter, Knots configured in routing, Assembler, etc) 
+for eventubs requests that come from `KnotxServer`.
+```
+{
+  "main": "io.knotx.server.KnotxServerVerticle",
+  "options": {
+    "config": {
+      "httpPort": 8092,
+      "displayExceptionDetails": true,
+      "deliveryOptions": {
+        "timeout": 15000
+      },
+      ...
+    }
+  }
+}
+```
