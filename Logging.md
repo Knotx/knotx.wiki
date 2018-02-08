@@ -15,7 +15,7 @@ All logs are configured by default:
 - Rolled files are automatically compressed
 - History log files are kept forever
 
-A default configuration can be overriden in order to meet your log policy. See [[Configure logback|#configure-logback]] for details.
+A default configuration can be overriden in order to meet your log policy. See [[Configure logback|Logging#configure-logback]] for details.
 
 ## Configure Logback
 Knot.x provides a default set of logback configurations that you can include, if you just want to set levels, or create your own specific loggers, e.g.
