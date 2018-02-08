@@ -7,7 +7,7 @@ java -Dlogback.configurationFile=/path/to/logback.xml -jar ...
 Knot.x core provides preconfigured three log files:
 - `knotx.log` that logs all **ERROR** messages from the Netty & Vert.x and **INFO** messages from Knot.x application. Enabled by default on Knot.x standalone
 - `knotx-access.log` that logs all HTTP requests/responses to the Knot.x HTTP Server. Enabled by default on Knot.x standalone
-- `knotx-netty.log` that logs all network activity (logged by the Netty). Not enabled on Knot.x standalone. See [[Log network activity|#log-network-activity]] on how to enable it.
+- `knotx-netty.log` that logs all network activity (logged by the Netty). Not enabled on Knot.x standalone. See [[Log network activity|Logging#log-network-activity]] on how to enable it.
 
 All logs are configured by default:
 - To log both to file and console
