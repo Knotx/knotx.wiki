@@ -1,57 +1,33 @@
-# Deploying Knot.x with custom modules
-Thanks to the modular architecture of Knot.x, there are many ways to deploy Knot.x for
-the production usage. However, the easiest approach is to use Knot.x as one **fat** jar together with
-jar files specific for your target implementation (such as custom [[Adapters|Adapter]], [[Knots|Knot]]
-or Handlebars helpers). These jar files should be all available in the classpath.
+# Knot.x Deployment
 
-## Recommended Knot.x deployment
-For the purpose of this example let's assume you have `KNOTX_HOME` folder created on the host machine where Knot.x
-is going to be run. Following simple steps is a recommended way
-to deploy Knot.x with custom modules:
+A guide how to prepare deployments of your custom application based on Knot.x
 
-- Create a subfolder `KNOTX_HOME/app` and put **knotx-standalone-X.Y.Z-fat.jar** in that folder.
+## Custom extension
+Any custom extension your project is to produce, which is Handlebars extensions, custom Knots, Adapters, etc. can be developed in a regular way.
+The only requirement is to assure that any `jar` file produced in your build is to deployed to your maven nexus repository.
 
-- If you have custom Handlebars helpers, you can put them in that folder as well (as JAR files).
-
-- If you have project specific [[Adapters|Adapter]] or [[Knots|Knot]], you can put their jar files in the same folder.
-You don't need to embed Knot.x dependencies (e.g. `knotx-common` and `knotx-adapter-api`) in your custom jar files.
-They will be taken from **knotx-standalone-X.Y.Z-fat.jar**.
-
-- Create your own configuration JSON (any location on the host). Use `knotx-standalone.json`
-from the [latest release](https://github.com/Cognifide/knotx/releases) as a reference. In this example,
-created file is named `knotx-starter.json` and is placed in `KNOTX_HOME`.
-
-- Create your own [Logback logger configuration](http://logback.qos.ch/manual/configuration.html)
-(any location on the host) basing e.g. on `logback.xml`
-from the [latest release](https://github.com/Cognifide/knotx/releases).
-
-At this step `KNOTX_HOME` should contain:
+## Prepare and run the instance
+1. Download the latest Knot.x distribution from our [Downloads](http://knotx.io/downloads) page.
+2. Unpack the package into the new folder. The unpacked distribution consists of the following elements:
 ```
-- app
-    - knotx-standalone-X.Y.Z-fat.jar
-    - custom-modules.jar
-- knotx-starter.json
-- logback.xml
+bin/             # `knotx` script to launch Knot.x application
+lib/             # a home for all core Knot.x as well as extension jar files
+conf/            # configuration files for logger, cluser, and Knot.x application
+knotx-stack.json # Knot.x stack descriptor. It consists array of all dependencies for your project (maven coordinates)
 ```
-
-To start Knot.x with custom modules, use following command
-
+3. If you need to customize logger, edit `conf/logback.xml` file. See [[Knot.x Logging|Logging]] on how to do it.
+4. Modify `application.conf` by adding your custom modules to start and/or configuration for them
+5. Run knotx
 ```
-java -Dlogback.configurationFile=logback.xml -cp "app/*" io.knotx.launcher.LogbackLauncher -conf knotx-starter.json
+$> bin/knotx run-knotx
 ```
-
-The execution of Knot.x using a launcher as above it uses a following exit codes as specified in [Vert.x documentation|http://vertx.io/docs/vertx-core/java/#_launcher_and_exit_code].
-Additionally, Knot.x adds following exit codes:
-- `30` - If the configuration is missing or it's empty
 
 ### Vert.x metrics
 You might want to enable Vert.x metrics in order to monitor how Knot.x performs.
 Currently, it's possible to enable JMX metrics, so you can use any JMX tool, like JConsole, to inspect all the metrics Vert.x collects.
 
-In order to enable it, add following JVM property when starting Knot.x
-```
-java -Dcom.sun.management.jmxremote -Dvertx.metrics.options.jmxEnabled=true -Dvertx.metrics.options.jmxDomain=knotx ...
-```
+In order to enable it, uncommend `JMX_OPTS` variable in `bin/knotx` start script
+
 Vert.x collects:
 - Vert.x elements metrics (such as amount of verticles, worker pool sizes, etc.)
 - Event bus metrics (such as bytes sent/received, messages delivered, etc.)
@@ -65,62 +41,53 @@ For a detailed description of available metrics please check [Vert.x The Metrics
 | **We don’t recommend gathering metrics from your production environment. JMX’s RPC API is fragile and bonkers. However for development purposes and troubleshooting it can be very useful.** |
 
 ## How to configure ?
-As mentioned above, the `knotx-starter.json` is the main configuration file describing what Knot.x modules need to be started as part of Knot.x.
+The `conf/application.conf` is the main configuration file describing what Knot.x modules need to be started as part of Knot.x.
 
-`knotx-standalone.json` configuration available on GitHub looks like below
-```json
-{
-  "modules": [
-    "knotx:io.knotx.KnotxServer",
-    "knotx:io.knotx.HttpRepositoryConnector",
-    "knotx:io.knotx.FilesystemRepositoryConnector",
-    "knotx:io.knotx.FragmentSplitter",
-    "knotx:io.knotx.ServiceKnot",
-    "knotx:io.knotx.ActionKnot",
-    "knotx:io.knotx.HandlebarsKnot",
-    "knotx:io.knotx.HttpServiceAdapter"
+`aplication.conf` configuration available on GitHub looks like below
+```hocon
+modules = [
+    "server=io.knotx.server.KnotxServerVerticle"
+    "httpRepo=io.knotx.repository.http.HttpRepositoryConnectorVerticle"
+    "fsRepo=io.knotx.repository.fs.FilesystemRepositoryConnectorVerticle"
+    "splitter=io.knotx.splitter.FragmentSplitterVerticle"
+    "assembler=io.knotx.assembler.FragmentAssemblerVerticle"
+    "hbsKnot=io.knotx.knot.templating.HandlebarsKnotVerticle"
+    "serviceKnot=io.knotx.knot.service.ServiceKnotVerticle"
+    "actionKnot=io.knotx.knot.action.ActionKnotVerticle"
+    "serviceAdapter=io.knotx.adapter.service.http.HttpServiceAdapterVerticle"
   ]
-}
 ```
-As you see, it simply have list of modules that Knot.x should start. Out of the box, no other configuration is required as each module is shipped with its default config.
+As you see, it simply have list of modules that Knot.x should start in the form of:
+`<alias>=<verticle.class.name>`.
 
-However, at the production environment you often need to alter the configuration parameters such as port of HTTP server, or HTTP headers that are
-being passed, or addresses of the client services used for rendering dynamic content.
+In order to reconfigure Knot.x to your needs, e.g. to set port of HTTP server, or HTTP headers that are
+being passed, or addresses of the client services used for rendering dynamic content you can use your configuration json file.
 
-Thanks to the Knot.x capabilities you can provide your configurations that modifies defaults. There are three ways:
-1. In your `knotx-starter.json` file add `config` section for each module that needs default configuration to be modified. You only need to specify elements that
-should be changed. Follow the guide of each Verticle to see the supported parameters.
-2. With JVM properties: you can provide single values for desired fields (e.g. http port) or even whole json objects from external JSON file.
-Any parameter provided through system properties will always override default and starter values.
-3. It is also possible to create your own module that uses existing Knot.x Verticle. In that module you can build the configuration file from scratch.
-Such module configuration might be also overridden using starter JSON and/or JVM properties.
+Just add `config` section for each module (using **alias** as the reference) that needs default configuration to be modified. 
+You only need to specify elements that should be changed. Follow the guide of each Verticle to see the supported parameters.
 
-### How to configure Knot.x in starter JSON ?
-In your project specific `knots-starter.json` add `config` object. For each module you want to configure put a field with configuration object.
+Some of the verticles, might respect System properties to alter some configurations. E.g. see the [[Servcer|Server]] 
+
+### How to configure Knot.x module
+In your project specific `conf/application.conf` add `config` object for a given module alias. For each module you want to configure put a field with configuration object.
 For instance, if you want to modify configuration of KnotxServer module, you can do it as follows:
-```json
-{
-  "modules": [
-    "knotx:io.knotx.KnotxServer",
-    "knotx:io.knotx.HttpRepositoryConnector",
-    "knotx:io.knotx.FilesystemRepositoryConnector",
-    "knotx:io.knotx.FragmentSplitter",
-    "knotx:io.knotx.ServiceKnot",
-    "knotx:io.knotx.ActionKnot",
-    "knotx:io.knotx.HandlebarsKnot",
-    "knotx:io.knotx.HttpServiceAdapter"
-  ],
-  "config": {
-    "knotx:io.knotx.KnotxServer" : {
-      "options": {
-        "config": {
-          "serverOptions": {
-            "port": 9999
-          }
-        },
-        "instances": 2
-      }
-    }
+```hocon
+modules = [
+  "server=io.knotx.server.KnotxServerVerticle"
+  "httpRepo=io.knotx.repository.http.HttpRepositoryConnectorVerticle"
+  "fsRepo=io.knotx.repository.fs.FilesystemRepositoryConnectorVerticle"
+  "splitter=io.knotx.splitter.FragmentSplitterVerticle"
+  "assembler=io.knotx.assembler.FragmentAssemblerVerticle"
+  "hbsKnot=io.knotx.knot.templating.HandlebarsKnotVerticle"
+  "serviceKnot=io.knotx.knot.service.ServiceKnotVerticle"
+  "actionKnot=io.knotx.knot.action.ActionKnotVerticle"
+  "serviceAdapter=io.knotx.adapter.service.http.HttpServiceAdapterVerticle"
+]
+config.server {
+  options.instances: 2
+  
+  options.config {
+    serverOptions.port: 9999
   }
 }
 ```
@@ -130,113 +97,45 @@ It means, that you can specify here deployment options such as how many instance
 - Inside `options` you can supply `config` object where you override configuration for the verticle provided by the module.
 See Knot.x Verticle documentation to see what's available on each Verticle.
 
-If you start Knot.x with the configuration as above, it will start all modules listed in the config, but the `io.knotx.KnotxServer` will be deployed as:
-- Two instances
-- It will listen on port 9999
+If you start Knot.x with the configuration as above, it will start all modules listed in the config, but the `server` will be deployed as:
+- Two KnotxServer Verticle instances
+- Both will listen on port 9999 (vert.x will do load balancing for you)
 
-### How to configure with JVM properties ?
-In some cases, you might want to provide configuration parameters with JVM properties, e.g. you can have same config used on all environments,
-but you wanted to specify HTTP port of the server to be different on each host.
-In such case, you can simply provide environment specific port as JVM property, e.g.
-```
--Dio.knotx.KnotxServer.options.config.serverOptions.port=9999
-```
-
-Additionally, if you want to change more than one value, you can create separate JSON file with all parameters you want to modify, and inject that config using JVM property.
-
-For instance, you might want to have routing of `io.knotx.KnotxServer` defined in a separate JSON file called `my-routing.json` that might looks like below:
-```json
-{
-  "GET": [
-    {
-      "path": "/content/custom-path/.*",
-      "address": "knotx.knot.service",
-      "onTransition": {
-        "next": {
-          "address": "knotx.knot.handlebars"
-        }
-      }
-    }
-  ]
-}
-```
-Then, you can use that file to override default routing as below:
-```
--Dio.knotx.KnotxServer.options.config.routing=file:my-routing.json
-```
-
-### How to configure your own module ?
-The last option to change Verticle configuration, is to redefine Knotx module by creating your own descriptor.
-The descriptor is simply a JSON file that must be available in classpath (e.g. in JAR file of your custom Verticle implementation,
-or inside folder where all JAR files you put on your installation).
-
-Name of the descriptor file is important as it's a module name used in starter JSON.
-
-For instance, you might want to create KnotxServer configuration from scratch, ignoring default config available.
-All you have to do is to create module descriptor file, e.g. `my.KnotxServer.json` with the content as below
-```json
-{
-  "main": "io.knotx.server.KnotxServerVerticle",
-  "options": {
-    "config": {
-
-    }
-  }
-}
-```
-Where:
-- `main` is the fully qualified class name of the Verticle the module represents
-- `options` object, where you can specify deployment options, and inside it a `config` object that should have Verticle specific configuration
-
-Next step, is to use your new module in `knotx-starter.json`.
-```json
-{
-  "modules": [
-    "knotx:my.KnotxServer",
-    "......"
-  ],
-  "config": {
-    "knotx:my.KnotxServer": {
-      "options": {
-        "config": {
-
-        }
-      }
-    }
-  }
-}
-```
-Finally, you can still override that config as described above: through starter JSON, or through JVM properties:
-
-Single value:
-```
--Dmy.KnotxServer.options.config.serverOptions.port=9999
-```
-
-Or, whole JSON Object from external file
-```
--Dmy.KnotxServer.options.config.routing=file:/path/to/my-routing.json
-```
 
 ### What happens when config refers to non-existing module?
-Let's assume that you work over a new `io.example.MyCustomModule` module and it will be implemented inside `custom-module.jar`. As mentioned above, you should do 2 things to start using it
-within Knot.x instance. You need to add it to the list of Knot.x modules in the main config file:
+Let's assume that you work over a new `com.acme.MyCustomModuleVerticle` verticle and it will be implemented inside `custom-module.jar`. 
+As mentioned above, you should do 2 things to start using it within Knot.x instance. 
+You need to add it to the list of Knot.x modules in the main config file:
 
-```json
-{
-  "modules": [
-    "knotx:io.knotx.KnotxServer",
-    ...
-    "knotx:io.example.MyCustomModule"
-  ]
-}
+```hocon
+modules = [
+    "server=io.knotx.server.KnotxServerVerticle"
+    "myFancyModule=com.acme.MyCustomModuleVerticle"
+]
 ```
 
-And add the `custom-module.jar` to the classpath. But what will happen if you actually forgot to add `custom-module.jar` to the classpath?
-Knot.x will start the instance with following warning:
+And add the `custom-module.jar` to the classpath. But what will happen, if you actually forgot to add `custom-module.jar` to the classpath?
+Knot.x will start the instance with following error:
 
 ```
-2017-08-29 15:42:57 [vert.x-eventloop-thread-0] WARN i.k.launcher.KnotxStarterVerticle - Cannot find module descriptor file io.example.MyCustomModule.json on classpath
+2018-01-01 15:11:22.003 [vert.x-eventloop-thread-0] ERROR i.k.launcher.KnotxStarterVerticle - Can't deploy myFancyModule=java:com.acme.MyCustomModuleVerticle: {}
+...
 ```
 
-Instance will start as though `io.example.MyCustomModule` didn't exist.
+and the list of deployment status at the end shows:
+```
+2018-02-21 15:28:46.419 [vert.x-eventloop-thread-0] INFO  i.k.launcher.KnotxStarterVerticle - Knot.x STARTED
+
+		Failed deploying customKnot [java:com.acme.MyCustomModuleVerticle]
+		Deployed fsRepo [java:io.knotx.repository.fs.FilesystemRepositoryConnectorVerticle] [ef35d8e8-887b-4f8b-bd2e-31943d8ff706]
+		Deployed assembler [java:io.knotx.assembler.FragmentAssemblerVerticle] [0f5d74f4-2233-4937-b11c-d20d3e5451b1]
+		...
+```
+
+Your Verticle instance not started as the `com.acme.MyCustomModuleVerticle` class didn't exist.
+
+### Can I run Knot.x in Docker ?
+Yes you can, however there is no Docker images available yet. Stay tuned, they're coming soon.
+
+### Can I run Knot.x in virtualized environment ?
+Yes you can. See the [Knotx/knotx-cookbook](https://github.com/Knotx/knotx-cookbook) Github repository for Chef cookbooks.

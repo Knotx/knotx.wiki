@@ -9,6 +9,7 @@
     * [[Communication Flow|CommunicationFlow]]
     * [[Knot Routing|KnotRouting]]
     * [[Gateway Mode|GatewayMode]]
+  * [[Configuration|Configuration]]
   * [[Knot.x Modules|KnotxModules]]
   * [[Server|Server]]
   * [[Repository Connectors|RepositoryConnectors]]
@@ -29,12 +30,12 @@
     * [[Knot.x Tuning|KnotxTuning]]
   * [[Logging|Logging]]
   * [[Performance|PerformanceTests]]
-  * [[Dependencies|Dependencies]]
   * [[FAQ|FAQ]]
   * [[Backlog And Releasing|BacklogAndReleasing]]
   * [[Upgrade Notes|UpgradeNotes]]
 
 ### Released
+* [[1.3.0|Documentation-1.3.0]]
 * [[1.2.2|Documentation-1.2.2]]
 * [[1.2.1|Documentation-1.2.1]]
 * [[1.2.0|Documentation-1.2.0]]
