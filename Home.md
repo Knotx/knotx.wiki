@@ -1,4 +1,12 @@
 # Wiki
+
+## Knot.x 2.x+
+Knot.x Core module was fully reimplemented in Knot.x 2.0. All documentation files
+are not available in specific modules. See
+[https://github.com/Knotx](https://github.com/Knotx) & [http://knotx.io](http://knotx.io/).
+
+## Knot.x 1.x Documentation
+
 This documentation is dedicated for more advanced users and developers. Here you can find information how to extend Knot.x, how to tune particular
 modules according your needs. Additionally wiki contains base information how set up Knot.x and run examples.
 
