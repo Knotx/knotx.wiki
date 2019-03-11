@@ -2,7 +2,7 @@
 
 ## Knot.x 2.x+
 Knot.x Core module was fully reimplemented in Knot.x 2.0. All documentation files
-are not available in specific modules. See
+are now available in specific modules. See
 [https://github.com/Knotx](https://github.com/Knotx) & [http://knotx.io](http://knotx.io/).
 
 ## Knot.x 1.x Documentation
